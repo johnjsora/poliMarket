@@ -70,7 +70,8 @@ public class EntregasComponent implements IEntregas {
         Bitacora.registrar("Entregas", "Entrega " + entrega.getNumeroGuia() + " EN_RUTA: salida de "
                 + venta.getCantidadTotalItems() + " unidades de bodega. Venta #" + venta.getIdVenta()
                 + " FACTURADA con " + venta.getNumeroFactura() + ".");
-        bodega.revisarStockMinimo(venta);
+        // U4 (Observer): ya no se invoca bodega.revisarStockMinimo(venta). Si algún producto
+        // quedó bajo el mínimo, la Bodega notificó a sus observadores durante la salida de stock.
         return entrega;
     }
 

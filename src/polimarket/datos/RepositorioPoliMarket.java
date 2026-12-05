@@ -20,6 +20,14 @@ import polimarket.modelo.Ventas;
  * Capa de datos (componente RepositorioPoliMarket del diagrama de componentes).
  * Almacenamiento en memoria con datos de ejemplo que simula las bases de datos
  * de cada área de negocio de PoliMarket.
+ *
+ * PATRÓN SINGLETON (GoF, creacional) - ya existía en el código de U2, formalizado en U4.
+ *   - Constructor privado: nadie fuera de la clase puede hacer "new RepositorioPoliMarket()".
+ *   - INSTANCIA estática y final: una sola copia de los datos para toda la aplicación.
+ *   - instancia(): punto de acceso global que usan todos los componentes de negocio.
+ *   Sin Singleton, cada componente tendría su propia copia de clientes, productos y ventas,
+ *   y el stock que descuenta Entregas no sería el mismo que consulta Ventas.
+ *   Las secuencias de ids son synchronized porque el cliente web atiende varios hilos.
  */
 public final class RepositorioPoliMarket {
 

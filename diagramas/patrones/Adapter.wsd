@@ -1,0 +1,37 @@
+@startuml Patron_Adapter
+title Patron Adapter de objetos (estructural) - PoliMarket U4
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam class {
+  BackgroundColor<<Target>> #F9D9E4
+  BackgroundColor<<Adapter>> #F9D9E4
+  BackgroundColor<<Adaptee>> #F9D9E4
+}
+class ProveedoresComponent <<Client>> {
+  - pasarelas: Map<Integer, IPasarelaProveedor>
+  + registrarPasarela(idProveedor: int, p: IPasarelaProveedor): void
+  + despacharOrden(idOrden: int): OrdenCompra
+}
+interface IPasarelaProveedor <<Target>> {
+  + confirmarDespacho(orden: OrdenCompra): String
+}
+class PasarelaProveedorInterna {
+  + confirmarDespacho(orden: OrdenCompra): String
+}
+class AdaptadorSistemaEDI <<Adapter>> {
+  - sistemaExterno: SistemaPedidosEDI
+  + confirmarDespacho(orden: OrdenCompra): String
+}
+class SistemaPedidosEDI <<Adaptee>> {
+  + transmitirPedido(nitComprador: String, lineasEdi: String[]): int
+  + consultarAcuse(numeroAcuse: int): String
+}
+ProveedoresComponent --> "0..*" IPasarelaProveedor
+PasarelaProveedorInterna ..|> IPasarelaProveedor
+AdaptadorSistemaEDI ..|> IPasarelaProveedor
+AdaptadorSistemaEDI --> "1" SistemaPedidosEDI : adapta
+note bottom of SistemaPedidosEDI
+  Sistema externo del proveedor
+  (no se puede modificar).
+end note
+@enduml

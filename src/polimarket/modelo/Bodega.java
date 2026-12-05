@@ -2,16 +2,23 @@ package polimarket.modelo;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 import polimarket.datos.RepositorioPoliMarket;
+import polimarket.eventos.ObservadorStock;
+import polimarket.eventos.SujetoStock;
 
 /**
  * Bodega de PoliMarket.
  * Relaciones del diagrama de clases:
  *   Bodega "1" --> "0..*" Producto : almacena
  *   Bodega "1" --> "0..*" OrdenCompra : solicita
+ *
+ * PATRÓN OBSERVER (U4) - rol: Sujeto concreto.
+ *   Al registrar una salida de stock, si el producto cruza su stock mínimo, la bodega
+ *   notifica a los {@link ObservadorStock} suscritos. No sabe quiénes son ni qué harán.
  */
-public class Bodega {
+public class Bodega implements SujetoStock {
 
     /** Costo de compra estimado respecto al precio de venta. */
     public static final float FACTOR_COSTO_COMPRA = 0.6f;
@@ -25,6 +32,8 @@ public class Bodega {
     private final List<Producto> productos = new ArrayList<>();
     /** Asociación "solicita" (0..*). */
     private final List<OrdenCompra> ordenesCompra = new ArrayList<>();
+    /** Observer: observadores suscritos a los eventos de stock. */
+    private final List<ObservadorStock> observadores = new CopyOnWriteArrayList<>();
 
     public Bodega(int idBodega, String nombreBodega, String ubicacionFisica, int capacidadMaxima) {
         this.idBodega = idBodega;
@@ -37,8 +46,34 @@ public class Bodega {
         return p.getStockActual();
     }
 
+    /**
+     * Descarga unidades del stock. Si el producto queda bajo el mínimo, se notifica a los
+     * observadores (Observer): esta es la única regla que la bodega conoce.
+     */
     public void registrarSalidaStock(Producto p, int cantidad) {
         p.actualizarStock(-cantidad);
+        if (p.requiereReabastecimiento()) {
+            notificarStockBajoMinimo(p);
+        }
+    }
+
+    @Override
+    public void agregarObservador(ObservadorStock observador) {
+        if (!observadores.contains(observador)) {
+            observadores.add(observador);
+        }
+    }
+
+    @Override
+    public void eliminarObservador(ObservadorStock observador) {
+        observadores.remove(observador);
+    }
+
+    /** Observer: recorre los observadores y les entrega el evento. */
+    private void notificarStockBajoMinimo(Producto p) {
+        for (ObservadorStock o : observadores) {
+            o.stockBajoMinimo(p);
+        }
     }
 
     public void registrarIngresoStock(Producto p, int cantidad) {

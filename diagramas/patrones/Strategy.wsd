@@ -1,0 +1,41 @@
+@startuml Patron_Strategy
+title Patron Strategy (comportamiento) - PoliMarket U4
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam class {
+  BackgroundColor<<Context>> #FFF6BF
+  BackgroundColor<<Strategy>> #FFF6BF
+}
+class Ventas <<Context>> {
+  - subtotal: float
+  - descuento: float
+  - impuestos: float
+  - totalVenta: float
+  - estrategiaDescuento: EstrategiaDescuento
+  + setEstrategiaDescuento(e: EstrategiaDescuento): void
+  + calcularTotales(): void
+}
+interface EstrategiaDescuento <<Strategy>> {
+  + calcularDescuento(v: Ventas): float
+  + getNombre(): String
+}
+class SinDescuento
+class DescuentoClienteEmpresarial {
+  + {static} PORCENTAJE: float = 0.05
+}
+class DescuentoPorVolumen {
+  + {static} UNIDADES_MINIMAS: int = 20
+  + {static} PORCENTAJE: float = 0.03
+}
+class SelectorEstrategiaDescuento {
+  + {static} elegir(c: Cliente, carrito: Map): EstrategiaDescuento
+}
+class VentasFacade
+Ventas o--> "1" EstrategiaDescuento
+SinDescuento ..|> EstrategiaDescuento
+DescuentoClienteEmpresarial ..|> EstrategiaDescuento
+DescuentoPorVolumen ..|> EstrategiaDescuento
+VentasFacade ..> SelectorEstrategiaDescuento
+VentasFacade ..> Ventas : setEstrategiaDescuento()
+SelectorEstrategiaDescuento ..> EstrategiaDescuento : <<create>>
+@enduml

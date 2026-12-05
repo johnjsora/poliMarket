@@ -1,0 +1,20 @@
+# Integración continua (U4): compila y ejecuta las pruebas unitarias en cada push y pull request.
+name: CI
+
+on:
+  push:
+    branches: [main, u4]
+  pull_request:
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+      - name: Compilar y probar
+        run: mvn -B test

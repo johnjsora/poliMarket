@@ -1,4 +1,9 @@
-# PoliMarket – Actividad Sumativa U2 (Punto 2: construcción del sistema)
+# PoliMarket – Actividades Sumativas U2 y U4
+
+> **U4 (rama `u4`): patrones de diseño GoF.** Sobre el sistema construido en U2 se aplicaron seis
+> patrones: Singleton, Facade, Proxy, Observer, Strategy y Adapter. Ver la sección
+> [Patrones GoF (U4)](#patrones-gof-u4) al final.
+
 
 Implementación en **Java** del sistema PoliMarket, fiel a `DiagramaClases.wsd` y `DiagramaComponentes.wsd`.
 
@@ -99,3 +104,32 @@ aparece en la consola.
    refleja el stock y la **Bitácora** registra todos los eventos.
 
 Los datos se guardan en memoria: al cerrar la aplicación se reinician.
+
+## Patrones GoF (U4)
+
+| Patrón | Tipo | Clases | Problema que resuelve en PoliMarket |
+|--------|------|--------|-------------------------------------|
+| Singleton | Creacional | `RepositorioPoliMarket`, `PoliMarketComponentes` | Ambos clientes deben compartir los mismos datos y componentes |
+| Facade | Estructural | `VentasFacade`, `RecursosHumanosFacade` | Ocultar a los clientes el subsistema de clases de ventas y de personal |
+| Proxy (protección) | Estructural | `VentasProxy` | Solo vendedores autorizados por RH acceden a Ventas |
+| Observer | Comportamiento | `Bodega` (sujeto), `ObservadorStock`, `ReabastecimientoAutomatico` | El stock bajo el mínimo dispara el reabastecimiento sin acoplar Entregas con Bodega |
+| Strategy | Comportamiento | `EstrategiaDescuento`, `SinDescuento`, `DescuentoClienteEmpresarial`, `DescuentoPorVolumen` | Políticas de descuento intercambiables sin modificar `Ventas` |
+| Adapter | Estructural | `IPasarelaProveedor`, `AdaptadorSistemaEDI`, `SistemaPedidosEDI` | Integrar el sistema propio (EDI) de un proveedor con otra API |
+
+Diagramas: `diagramas/DiagramaClases_U4.wsd`, `diagramas/DiagramaComponentes_U4.wsd` y uno por
+patrón en `diagramas/patrones/`. Los de U2 se conservan para la comparación.
+
+Cambios visibles en la demo:
+- Venta a **Tiendas El Ahorro SAS** (NIT): aplica 5 % de descuento empresarial. Con 20 unidades o más
+  a un cliente persona: 3 % por volumen. El carrito muestra la política aplicada.
+- Un vendedor sin autorización (Ana, Jorge) queda bloqueado por `VentasProxy` y el intento aparece en la bitácora.
+- La orden de compra de **Agua 600 ml** (Bebidas Andinas SAS) se confirma por el sistema EDI del proveedor.
+
+### Pruebas unitarias
+
+```bash
+mvn test
+```
+
+Pruebas JUnit 5 en `test/polimarket/patrones/` (una clase por patrón y una de flujo integrado).
+GitHub Actions las ejecuta en cada push y pull request (`.github/workflows/ci.yml`).

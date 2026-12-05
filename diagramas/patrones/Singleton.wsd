@@ -1,0 +1,38 @@
+@startuml Patron_Singleton
+title Patron Singleton (creacional) - PoliMarket U4
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam class {
+  BackgroundColor<<Singleton>> #DCEBFA
+}
+
+class RepositorioPoliMarket <<Singleton>> {
+  - {static} INSTANCIA: RepositorioPoliMarket
+  - bodega: Bodega
+  - clientes: List<Cliente>
+  - RepositorioPoliMarket()
+  + {static} instancia(): RepositorioPoliMarket
+  + siguienteIdVenta(): int {synchronized}
+  + getBodega(): Bodega
+}
+class PoliMarketComponentes <<Singleton>> {
+  - {static} INSTANCIA: PoliMarketComponentes
+  - PoliMarketComponentes()
+  + {static} instancia(): PoliMarketComponentes
+  + ventas(): IVentas
+  + bodega(): IBodega
+}
+class ModuloVendedoresApp
+class SistemaEntregasLogistica
+class VentasFacade
+class BodegaComponent
+
+ModuloVendedoresApp ..> PoliMarketComponentes : instancia()
+SistemaEntregasLogistica ..> PoliMarketComponentes : instancia()
+VentasFacade ..> RepositorioPoliMarket : instancia()
+BodegaComponent ..> RepositorioPoliMarket : instancia()
+note right of PoliMarketComponentes
+  Constructor privado y una única instancia:
+  escritorio y web comparten los mismos componentes.
+end note
+@enduml

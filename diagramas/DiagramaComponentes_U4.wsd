@@ -1,0 +1,127 @@
+@startuml PoliMarket_DiagramaComponentes_U4
+
+' ==================================================
+' Diagrama de componentes U4: arquitectura de U2 + patrones GoF.
+' Los componentes nuevos o modificados en U4 llevan el estereotipo del patrón.
+' ==================================================
+
+skinparam componentStyle uml2
+skinparam shadowing false
+skinparam packageStyle rectangle
+title Diagrama de Componentes UML 2.5 - PoliMarket U4 (patrones GoF)
+
+skinparam component {
+  BackgroundColor<<Singleton>> #DCEBFA
+  BackgroundColor<<Facade>> #DFF2DF
+  BackgroundColor<<Proxy>> #FFE6C7
+  BackgroundColor<<Observer>> #EBDDF5
+  BackgroundColor<<Adapter>> #F9D9E4
+  BackgroundColor<<Strategy>> #FFF6BF
+}
+
+' ==================================================
+' INTERFACES PROVISTAS
+' ==================================================
+interface IRecursosHumanos
+interface IVentas
+interface IBodega
+interface IProveedores
+interface IEntregas
+interface IPasarelaProveedor
+interface ObservadorStock
+interface EstrategiaDescuento
+
+' ==================================================
+' CAPA DE PRESENTACION / CLIENTES (sin cambios estructurales)
+' ==================================================
+package "Capa de Presentacion / Clientes" {
+  [ModuloVendedoresApp] <<component>>
+  [SistemaEntregasLogistica] <<component>>
+}
+
+' ==================================================
+' CAPA DE NEGOCIO
+' ==================================================
+package "Capa de Negocio" {
+  [PoliMarketComponentes] <<Singleton>>
+  [VentasProxy] <<Proxy>>
+  [VentasFacade] <<Facade>>
+  [RecursosHumanosFacade] <<Facade>>
+  [BodegaComponent] <<component>>
+  [ReabastecimientoAutomatico] <<Observer>>
+  [EntregasComponent] <<component>>
+  [ProveedoresComponent] <<component>>
+  [Descuentos] <<Strategy>>
+}
+
+' ==================================================
+' CAPA DE INTEGRACION (nueva en U4)
+' ==================================================
+package "Capa de Integracion" {
+  [AdaptadorSistemaEDI] <<Adapter>>
+  [PasarelaProveedorInterna] <<component>>
+}
+
+package "Sistemas externos" {
+  [SistemaPedidosEDI] <<external>>
+}
+
+' ==================================================
+' CAPA DE DATOS
+' ==================================================
+package "Capa de Datos" {
+  [RepositorioPoliMarket] <<Singleton>>
+}
+
+' ==================================================
+' INTERFACES PROVISTAS
+' ==================================================
+[RecursosHumanosFacade] -up- IRecursosHumanos
+[VentasProxy] -up- IVentas
+[BodegaComponent] -up- IBodega
+[ProveedoresComponent] -up- IProveedores
+[EntregasComponent] -up- IEntregas
+[AdaptadorSistemaEDI] -up- IPasarelaProveedor
+[PasarelaProveedorInterna] -up- IPasarelaProveedor
+[ReabastecimientoAutomatico] -up- ObservadorStock
+[Descuentos] -up- EstrategiaDescuento
+
+' ==================================================
+' CLIENTES: consumen las mismas interfaces que en U2
+' ==================================================
+[ModuloVendedoresApp] ..> IRecursosHumanos : <<use>>
+[ModuloVendedoresApp] ..> IVentas : <<use>>
+[ModuloVendedoresApp] ..> IBodega : <<use>>
+[SistemaEntregasLogistica] ..> IRecursosHumanos : <<use>>
+[SistemaEntregasLogistica] ..> IEntregas : <<use>>
+[SistemaEntregasLogistica] ..> IBodega : <<use>>
+[SistemaEntregasLogistica] ..> IProveedores : <<use>>
+[ModuloVendedoresApp] ..> [PoliMarketComponentes] : instancia()
+[SistemaEntregasLogistica] ..> [PoliMarketComponentes] : instancia()
+
+' ==================================================
+' DEPENDENCIAS ENTRE COMPONENTES DE NEGOCIO
+' ==================================================
+[VentasProxy] ..> IRecursosHumanos : <<use>> valida autorizacion
+[VentasProxy] --> [VentasFacade] : delega
+[VentasFacade] ..> IBodega : <<use>>
+[VentasFacade] ..> EstrategiaDescuento : <<use>>
+[BodegaComponent] ..> IProveedores : <<use>>
+[BodegaComponent] ..> ObservadorStock : notifica
+[ReabastecimientoAutomatico] ..> IBodega : <<use>>
+[EntregasComponent] ..> IVentas : <<use>>
+[EntregasComponent] ..> IBodega : <<use>>
+[ProveedoresComponent] ..> IPasarelaProveedor : <<use>>
+[AdaptadorSistemaEDI] ..> [SistemaPedidosEDI] : traduce a EDI
+[PoliMarketComponentes] ..> [VentasProxy] : <<create>>
+
+' ==================================================
+' ACCESO A LA CAPA DE DATOS
+' ==================================================
+[RecursosHumanosFacade] ..> [RepositorioPoliMarket]
+[VentasFacade] ..> [RepositorioPoliMarket]
+[BodegaComponent] ..> [RepositorioPoliMarket]
+[ProveedoresComponent] ..> [RepositorioPoliMarket]
+[EntregasComponent] ..> [RepositorioPoliMarket]
+
+@enduml

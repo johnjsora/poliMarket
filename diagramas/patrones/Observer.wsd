@@ -1,0 +1,40 @@
+@startuml Patron_Observer
+title Patron Observer (comportamiento) - PoliMarket U4
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam class {
+  BackgroundColor<<Subject>> #EBDDF5
+  BackgroundColor<<Observer>> #EBDDF5
+}
+interface SujetoStock <<Subject>> {
+  + agregarObservador(o: ObservadorStock): void
+  + eliminarObservador(o: ObservadorStock): void
+}
+class Bodega <<Subject>> {
+  - observadores: List<ObservadorStock>
+  + registrarSalidaStock(p: Producto, cantidad: int): void
+  - notificarStockBajoMinimo(p: Producto): void
+}
+interface ObservadorStock <<Observer>> {
+  + stockBajoMinimo(p: Producto): void
+}
+class ReabastecimientoAutomatico <<Observer>> {
+  - bodega: IBodega
+  + stockBajoMinimo(p: Producto): void
+}
+interface IBodega {
+  + tieneOrdenAbierta(p: Producto): boolean
+  + solicitarReabastecimiento(p: Producto): OrdenCompra
+}
+class Entregas
+Bodega ..|> SujetoStock
+Bodega o--> "0..*" ObservadorStock : observadores
+ReabastecimientoAutomatico ..|> ObservadorStock
+ReabastecimientoAutomatico --> IBodega
+Entregas --> Bodega : registrarSalidaStock()
+note bottom of Bodega
+  Si el producto queda bajo el stock mínimo,
+  notifica a todos los observadores suscritos.
+  Entregas ya no invoca revisarStockMinimo().
+end note
+@enduml

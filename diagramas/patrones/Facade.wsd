@@ -1,0 +1,41 @@
+@startuml Patron_Facade
+title Patron Facade (estructural) - PoliMarket U4
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam class {
+  BackgroundColor<<Facade>> #DFF2DF
+}
+
+class ModuloVendedoresApp
+interface IVentas {
+  + registrarVenta(v, c, carrito): Ventas
+  + cotizarVenta(c, carrito): Ventas
+  + consultarDisponibilidad(p): int
+}
+class VentasFacade <<Facade>> {
+  - bodega: IBodega
+  + registrarVenta(v, c, carrito): Ventas
+  + cotizarVenta(c, carrito): Ventas
+}
+package "Subsistema de ventas" {
+  class Vendedor
+  class Ventas
+  class DetalleVenta
+  class Producto
+  class SelectorEstrategiaDescuento
+  interface IBodega
+}
+ModuloVendedoresApp ..> IVentas
+VentasFacade ..|> IVentas
+VentasFacade ..> Vendedor : gestionarVenta()
+VentasFacade ..> Ventas : agregarDetalle(), registrarVenta()
+VentasFacade ..> SelectorEstrategiaDescuento : elegir()
+VentasFacade --> IBodega : disponibilidad
+Ventas *-- DetalleVenta
+DetalleVenta --> Producto
+note bottom of VentasFacade
+  Una llamada del cliente = varias operaciones
+  internas coordinadas por la fachada.
+  (RecursosHumanosFacade aplica lo mismo sobre RH)
+end note
+@enduml

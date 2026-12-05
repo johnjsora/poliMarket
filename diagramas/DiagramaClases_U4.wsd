@@ -1,0 +1,112 @@
+@startuml PoliMarket_DiagramaDeClases_U4
+
+' ==================================================
+' Diagrama de clases U4 (vista general): ubica cada patrón GoF dentro del diseño.
+' Sin atributos ni operaciones para que sea legible; el detalle de cada patrón
+' está en diagramas/patrones/*.wsd y el dominio sin cambios en DiagramaClases.wsd (U2).
+' ==================================================
+
+title Diagrama de clases U4 (vista general) - PoliMarket con patrones GoF\nUML 2.5
+
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam classAttributeIconSize 0
+hide members
+hide circle
+
+skinparam class {
+  BackgroundColor<<Singleton>> #DCEBFA
+  BackgroundColor<<Facade>> #DFF2DF
+  BackgroundColor<<Proxy>> #FFE6C7
+  BackgroundColor<<Subject>> #EBDDF5
+  BackgroundColor<<Observer>> #EBDDF5
+  BackgroundColor<<Strategy>> #FFF6BF
+  BackgroundColor<<Context>> #FFF6BF
+  BackgroundColor<<Target>> #F9D9E4
+  BackgroundColor<<Adapter>> #F9D9E4
+  BackgroundColor<<Adaptee>> #F9D9E4
+}
+
+package "Singleton" #F4F8FD {
+  class PoliMarketComponentes <<Singleton>>
+  class RepositorioPoliMarket <<Singleton>>
+}
+
+package "Proxy + Facade" #FFFAF2 {
+  interface IVentas
+  class VentasProxy <<Proxy>>
+  class VentasFacade <<Facade>>
+  interface IRecursosHumanos
+  class RecursosHumanosFacade <<Facade>>
+}
+
+package "Strategy" #FFFDF0 {
+  class Ventas <<Context>>
+  interface EstrategiaDescuento <<Strategy>>
+  class SinDescuento
+  class DescuentoClienteEmpresarial
+  class DescuentoPorVolumen
+}
+
+package "Observer" #FAF6FD {
+  class Bodega <<Subject>>
+  interface ObservadorStock <<Observer>>
+  class ReabastecimientoAutomatico <<Observer>>
+}
+
+package "Adapter" #FDF5F8 {
+  class ProveedoresComponent
+  interface IPasarelaProveedor <<Target>>
+  class AdaptadorSistemaEDI <<Adapter>>
+  class PasarelaProveedorInterna
+  class SistemaPedidosEDI <<Adaptee>>
+}
+
+package "Dominio U2 (sin cambios)" {
+  class Vendedor
+  class Cliente
+  class Producto
+  class OrdenCompra
+  class Proveedor
+  class Entregas
+  class RecursosHumanos
+}
+
+' Singleton: ensamblaje y datos compartidos
+PoliMarketComponentes ..> VentasProxy : <<create>>
+PoliMarketComponentes ..> ReabastecimientoAutomatico : <<create>>
+PoliMarketComponentes ..> AdaptadorSistemaEDI : <<create>>
+RepositorioPoliMarket --> Bodega
+
+' Proxy + Facade
+VentasProxy ..|> IVentas
+VentasFacade ..|> IVentas
+VentasProxy --> VentasFacade : delega
+VentasProxy --> IRecursosHumanos : valida autorizacion
+RecursosHumanosFacade ..|> IRecursosHumanos
+RecursosHumanosFacade ..> RecursosHumanos
+VentasFacade ..> Ventas : crea y coordina
+VentasFacade ..> Vendedor
+
+' Strategy
+Ventas o--> EstrategiaDescuento
+SinDescuento ..|> EstrategiaDescuento
+DescuentoClienteEmpresarial ..|> EstrategiaDescuento
+DescuentoPorVolumen ..|> EstrategiaDescuento
+Ventas --> Cliente
+
+' Observer
+Bodega o--> "0..*" ObservadorStock
+ReabastecimientoAutomatico ..|> ObservadorStock
+Bodega --> "0..*" Producto
+Bodega --> "0..*" OrdenCompra
+Entregas --> Bodega : registra salida
+
+' Adapter
+ProveedoresComponent --> IPasarelaProveedor
+AdaptadorSistemaEDI ..|> IPasarelaProveedor
+PasarelaProveedorInterna ..|> IPasarelaProveedor
+AdaptadorSistemaEDI --> SistemaPedidosEDI : adapta
+OrdenCompra --> Proveedor
+
+@enduml

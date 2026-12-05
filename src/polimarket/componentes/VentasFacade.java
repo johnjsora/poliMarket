@@ -11,19 +11,27 @@ import polimarket.modelo.EstadoVenta;
 import polimarket.modelo.Producto;
 import polimarket.modelo.Vendedor;
 import polimarket.modelo.Ventas;
+import polimarket.modelo.descuentos.SelectorEstrategiaDescuento;
 
 /**
- * Componente de negocio de Ventas (provee IVentas; requiere IRecursosHumanos e IBodega).
+ * Componente de negocio de Ventas (provee IVentas; requiere IBodega).
  * RF2: Registrar ventas (listado de clientes y productos disponibles).
+ *
+ * PATRÓN FACADE (GoF, estructural) - formalizado en U4.
+ *   Ofrece a los clientes una interfaz simple (IVentas) sobre un subsistema de varias clases:
+ *   Vendedor, Ventas, DetalleVenta, Cliente, Producto, Bodega y las estrategias de descuento.
+ *   Un registro de venta es UNA llamada para el cliente; la fachada coordina internamente
+ *   la validación de disponibilidad, la creación de la venta, sus líneas, el descuento y los totales.
+ *
+ *   U4: la validación de autorización de RH salió de esta clase y pasó a {@link VentasProxy}
+ *   (responsabilidad única). En U2 esta clase dependía de IRecursosHumanos; ahora no.
  */
 public class VentasFacade implements IVentas {
 
     private final RepositorioPoliMarket repo = RepositorioPoliMarket.instancia();
-    private final IRecursosHumanos recursosHumanos;
     private final IBodega bodega;
 
-    public VentasFacade(IRecursosHumanos recursosHumanos, IBodega bodega) {
-        this.recursosHumanos = recursosHumanos;
+    public VentasFacade(IBodega bodega) {
         this.bodega = bodega;
     }
 
@@ -55,10 +63,6 @@ public class VentasFacade implements IVentas {
 
     @Override
     public Ventas registrarVenta(Vendedor vendedor, Cliente cliente, Map<Producto, Integer> carrito) {
-        if (!recursosHumanos.validarAutorizacionVigente(vendedor.getIdVendedor())) {
-            throw new IllegalStateException("Recursos Humanos reporta que " + vendedor.getNombreCompleto()
-                    + " no tiene autorización vigente (" + vendedor.getDescripcionAutorizacion() + ").");
-        }
         if (carrito.isEmpty()) {
             throw new IllegalArgumentException("Agregue al menos un producto a la venta.");
         }
@@ -78,11 +82,24 @@ public class VentasFacade implements IVentas {
             }
             venta.agregarDetalle(item.getKey(), item.getValue());
         }
-        venta.calcularTotales();
+        // Strategy: la fachada elige la política de descuento; la venta la aplica.
+        venta.setEstrategiaDescuento(SelectorEstrategiaDescuento.elegir(cliente, carrito));
         venta.registrarVenta();
-        Bitacora.registrar("Ventas", String.format("Venta #%d CONFIRMADA por %s para %s. Total $%,.0f",
-                venta.getIdVenta(), vendedor.getNombreCompleto(), cliente.getNombreCompleto(), venta.getTotalVenta()));
+        Bitacora.registrar("Ventas", String.format("Venta #%d CONFIRMADA por %s para %s. Descuento: %s ($%,.0f). Total $%,.0f",
+                venta.getIdVenta(), vendedor.getNombreCompleto(), cliente.getNombreCompleto(),
+                venta.getEstrategiaDescuento().getNombre(), venta.getDescuento(), venta.getTotalVenta()));
         return venta;
+    }
+
+    @Override
+    public Ventas cotizarVenta(Cliente cliente, Map<Producto, Integer> carrito) {
+        // Venta temporal (id 0): no se asocia a ningún vendedor ni se guarda en el repositorio.
+        Ventas cotizacion = new Ventas(0, cliente);
+        for (Map.Entry<Producto, Integer> item : carrito.entrySet()) {
+            cotizacion.agregarDetalle(item.getKey(), item.getValue());
+        }
+        cotizacion.setEstrategiaDescuento(SelectorEstrategiaDescuento.elegir(cliente, carrito));
+        return cotizacion;
     }
 
     @Override

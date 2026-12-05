@@ -1,0 +1,37 @@
+@startuml Patron_Proxy
+title Patron Proxy de proteccion (estructural) - PoliMarket U4
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam class {
+  BackgroundColor<<Proxy>> #FFE6C7
+  BackgroundColor<<RealSubject>> #DFF2DF
+}
+class ModuloVendedoresApp
+interface IVentas <<Subject>> {
+  + registrarVenta(v: Vendedor, c: Cliente, carrito: Map): Ventas
+  + listarProductosDisponibles(v: Vendedor): List<Producto>
+  + listarClientes(): List<Cliente>
+}
+class VentasProxy <<Proxy>> {
+  - ventasReal: IVentas
+  - recursosHumanos: IRecursosHumanos
+  - verificarAutorizacion(v: Vendedor, op: String): void
+  + registrarVenta(v, c, carrito): Ventas
+  + listarProductosDisponibles(v): List<Producto>
+}
+class VentasFacade <<RealSubject>>
+interface IRecursosHumanos {
+  + validarAutorizacionVigente(idVendedor: int): boolean
+}
+class Bitacora
+ModuloVendedoresApp ..> IVentas
+VentasProxy ..|> IVentas
+VentasFacade ..|> IVentas
+VentasProxy --> "1" IVentas : ventasReal
+VentasProxy --> "1" IRecursosHumanos
+VentasProxy ..> Bitacora : registra acceso denegado
+note right of VentasProxy
+  Si RH no autoriza al vendedor, la operación
+  se bloquea y nunca llega a VentasFacade.
+end note
+@enduml

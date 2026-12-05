@@ -80,6 +80,7 @@ public class ModuloVendedoresApp extends JFrame {
     private final DefaultTableModel mCarrito = modelo("SKU", "Producto", "Cant.", "Precio", "Subtotal");
     private final JTable tCarrito = tabla(mCarrito);
     private final JLabel lblSubtotal = new JLabel();
+    private final JLabel lblDescuento = new JLabel();
     private final JLabel lblIva = new JLabel();
     private final JLabel lblTotal = new JLabel();
     private final JLabel lblAvisoVentas = new JLabel();
@@ -247,6 +248,8 @@ public class ModuloVendedoresApp extends JFrame {
         JPanel norte = new JPanel(new BorderLayout());
         JPanel selCliente = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
         for (Cliente c : ventas.listarClientes()) cbCliente.addItem(c);
+        // U4 (Strategy): el descuento depende del cliente; al cambiarlo se recalculan los totales.
+        cbCliente.addActionListener(e -> refrescarCarrito());
         selCliente.add(new JLabel("Cliente:"));
         selCliente.add(cbCliente);
         norte.add(selCliente, BorderLayout.WEST);
@@ -272,6 +275,7 @@ public class ModuloVendedoresApp extends JFrame {
         JPanel totales = new JPanel(new GridLayout(0, 1));
         lblTotal.setFont(lblTotal.getFont().deriveFont(Font.BOLD, 15f));
         totales.add(lblSubtotal);
+        totales.add(lblDescuento);
         totales.add(lblIva);
         totales.add(lblTotal);
         JButton quitar = new JButton("Quitar producto");
@@ -422,17 +426,18 @@ public class ModuloVendedoresApp extends JFrame {
 
     private void refrescarCarrito() {
         mCarrito.setRowCount(0);
-        float subtotal = 0f;
         for (Map.Entry<Producto, Integer> d : carrito.entrySet()) {
             float linea = d.getKey().getPrecioUnitario() * d.getValue();
-            subtotal += linea;
             mCarrito.addRow(new Object[]{d.getKey().getCodigoSku(), d.getKey().getNombreProducto(), d.getValue(),
                     pesos(d.getKey().getPrecioUnitario()), pesos(linea)});
         }
-        float iva = subtotal * Ventas.TASA_IVA;
-        lblSubtotal.setText("Subtotal: " + pesos(subtotal));
-        lblIva.setText("IVA (19%): " + pesos(iva));
-        lblTotal.setText("TOTAL: " + pesos(subtotal + iva));
+        // U4: los totales los calcula Ventas (con su estrategia de descuento), no la interfaz gráfica.
+        Ventas cotizacion = ventas.cotizarVenta((Cliente) cbCliente.getSelectedItem(), carrito);
+        lblSubtotal.setText("Subtotal: " + pesos(cotizacion.getSubtotal()));
+        lblDescuento.setText("Descuento (" + cotizacion.getEstrategiaDescuento().getNombre() + "): -"
+                + pesos(cotizacion.getDescuento()));
+        lblIva.setText("IVA (19%): " + pesos(cotizacion.getImpuestos()));
+        lblTotal.setText("TOTAL: " + pesos(cotizacion.getTotalVenta()));
     }
 
     private void refrescarHistorial() {

@@ -8,17 +8,18 @@ import polimarket.datos.Bitacora;
 import polimarket.datos.RepositorioPoliMarket;
 import polimarket.modelo.Bodega;
 import polimarket.modelo.DetalleOrdenCompra;
-import polimarket.modelo.DetalleVenta;
 import polimarket.modelo.EstadoOrden;
 import polimarket.modelo.OrdenCompra;
 import polimarket.modelo.Producto;
 import polimarket.modelo.Proveedor;
-import polimarket.modelo.Ventas;
 
 /**
  * Componente de negocio de Bodega (provee IBodega; requiere IProveedores).
  * RF3: Consultar la disponibilidad de productos.
  * RF4: Emitir órdenes de compra a proveedores cuando el stock cae bajo el mínimo y recibirlas.
+ *
+ * U4: el reabastecimiento ya no lo dispara Entregas llamando a revisarStockMinimo(venta);
+ * lo dispara el patrón Observer (ver {@link ReabastecimientoAutomatico}).
  */
 public class BodegaComponent implements IBodega {
 
@@ -103,15 +104,8 @@ public class BodegaComponent implements IBodega {
     }
 
     @Override
-    public void revisarStockMinimo(Ventas venta) {
-        for (DetalleVenta d : venta.getDetalles()) {
-            Producto p = d.getProducto();
-            if (p.requiereReabastecimiento() && ordenAbiertaDe(p) == null) {
-                Bitacora.registrar("Bodega", p.getNombreProducto() + " quedó bajo el stock mínimo ("
-                        + p.getStockActual() + "/" + p.getStockMinimo() + ").");
-                solicitarReabastecimiento(p);
-            }
-        }
+    public boolean tieneOrdenAbierta(Producto p) {
+        return ordenAbiertaDe(p) != null;
     }
 
     private OrdenCompra ordenAbiertaDe(Producto p) {

@@ -5,6 +5,9 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+import polimarket.modelo.descuentos.EstrategiaDescuento;
+import polimarket.modelo.descuentos.SinDescuento;
+
 /**
  * Venta realizada por un vendedor.
  * Relaciones del diagrama de clases:
@@ -15,6 +18,11 @@ import java.util.List;
  *
  * Ciclo de vida: BORRADOR -> CONFIRMADA (registrarVenta) -> FACTURADA (salida de bodega)
  *                BORRADOR / CONFIRMADA -> ANULADA (cancelarVenta)
+ *
+ * PATRÓN STRATEGY (U4) - rol: Contexto.
+ *   La venta delega el cálculo del descuento en una {@link EstrategiaDescuento}
+ *   intercambiable. Así, una nueva política comercial se agrega con una clase nueva
+ *   sin modificar calcularTotales() (principio abierto/cerrado).
  */
 public class Ventas {
 
@@ -24,6 +32,7 @@ public class Ventas {
     private String numeroFactura;
     private LocalDateTime fechaHora;
     private float subtotal;
+    private float descuento;
     private float impuestos;
     private float totalVenta;
     private EstadoVenta estadoVenta;
@@ -32,6 +41,8 @@ public class Ventas {
     private Cliente cliente;
     /** Composición "contiene" (1..*). */
     private final List<DetalleVenta> detalles = new ArrayList<>();
+    /** Strategy: política de descuento vigente para esta venta. */
+    private EstrategiaDescuento estrategiaDescuento = new SinDescuento();
 
     public Ventas(int idVenta, Cliente cliente) {
         this.idVenta = idVenta;
@@ -69,14 +80,29 @@ public class Ventas {
         return b.verificarStock(p) > 0;
     }
 
+    /**
+     * Subtotal de las líneas, descuento según la estrategia vigente e IVA sobre la base gravable.
+     * La venta no sabe CÓMO se calcula el descuento: se lo pide a su estrategia.
+     */
     public void calcularTotales() {
         float suma = 0f;
         for (DetalleVenta d : detalles) {
             suma += d.calcularSubtotal();
         }
         this.subtotal = suma;
-        this.impuestos = suma * TASA_IVA;
-        this.totalVenta = subtotal + impuestos;
+        this.descuento = estrategiaDescuento.calcularDescuento(this);
+        float baseGravable = subtotal - descuento;
+        this.impuestos = baseGravable * TASA_IVA;
+        this.totalVenta = baseGravable + impuestos;
+    }
+
+    /** Strategy: cambia la política de descuento y recalcula los totales (solo en BORRADOR). */
+    public void setEstrategiaDescuento(EstrategiaDescuento estrategia) {
+        if (estadoVenta != EstadoVenta.BORRADOR) {
+            throw new IllegalStateException("Solo se cambia el descuento de una venta en BORRADOR.");
+        }
+        this.estrategiaDescuento = estrategia;
+        calcularTotales();
     }
 
     public void cancelarVenta() {
@@ -118,6 +144,8 @@ public class Ventas {
     public String getNumeroFactura() { return numeroFactura; }
     public LocalDateTime getFechaHora() { return fechaHora; }
     public float getSubtotal() { return subtotal; }
+    public float getDescuento() { return descuento; }
+    public EstrategiaDescuento getEstrategiaDescuento() { return estrategiaDescuento; }
     public float getImpuestos() { return impuestos; }
     public float getTotalVenta() { return totalVenta; }
     public EstadoVenta getEstadoVenta() { return estadoVenta; }

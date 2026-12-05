@@ -11,6 +11,12 @@ import polimarket.modelo.Ventas;
 /**
  * Componente de negocio de Recursos Humanos (provee IRecursosHumanos).
  * RF1: Autorizar / revocar vendedores y validar que su autorización esté vigente.
+ *
+ * PATRÓN FACADE (GoF, estructural) - formalizado en U4.
+ *   Expone IRecursosHumanos como única puerta al subsistema de personal (RecursosHumanos,
+ *   Vendedor y el registro en Bitacora). Los demás componentes y clientes no manipulan
+ *   directamente las fechas ni el estado de autorización del vendedor.
+ *   En U4 también es la dependencia que consulta VentasProxy para el control de acceso.
  */
 public class RecursosHumanosFacade implements IRecursosHumanos {
 
